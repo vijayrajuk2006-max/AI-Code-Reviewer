@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Code Reviewer</title>
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+body{
+    background:#f4f6f9;
+    padding:30px;
+}
+.container{
+    max-width:1100px;
+    margin:auto;
+}
+h1{
+    text-align:center;
+    color:#2c3e50;
+    margin-bottom:20px;
+}
+.card{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 3px 10px rgba(0,0,0,.1);
+    margin-bottom:20px;
+}
+textarea{
+    width:100%;
+    height:250px;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    resize:none;
+    font-family:monospace;
+    font-size:14px;
+}
+select{
+    width:100%;
+    padding:10px;
+    margin-top:15px;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+button{
+    padding:10px 20px;
+    background:#3498db;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    margin-top:15px;
+}
+button:hover{
+    background:#2980b9;
+}
+.result{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:20px;
+}
+.box{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 3px 10px rgba(0,0,0,.1);
+}
+.score{
+    font-size:40px;
+    text-align:center;
+    color:green;
+    font-weight:bold;
+}
+ul{
+    margin-top:10px;
+    padding-left:20px;
+}
+pre{
+    background:#111827;
+    color:#f9fafb;
+    padding:15px;
+    border-radius:10px;
+    overflow:auto;
+    margin-top:15px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🤖 AI Code Reviewer</h1>
+
+    <div class="card">
+        <h3>Paste Your Code</h3>
+        <textarea id="codeInput" placeholder="Paste your code here..."></textarea>
+
+        <select id="language">
+            <option value="javascript">JavaScript</option>
+            <option value="html">Html</option>
+            <option value="css">Css</option>
+            <option value="python">Python</option>
+            <option value="java">Java</option>
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+        </select>
+
+        <button onclick="reviewCode()">Review Code</button>
+    </div>
+
+    <div id="output"></div>
+</div>
+
+<script>
+function reviewCode(){
+    const code = document.getElementById("codeInput").value.trim();
+    const language = document.getElementById("language").value;
+
+    if(code === ""){
+        alert("Please paste some code");
+        return;
+    }
+
+    let issues = [];
+    let suggestions = [];
+    let strengths = [];
+    let score = 100;
+
+    const lines = code.split("\n");
+    const codeLower = code.toLowerCase();
+
+    // Basic checks
+    if(lines.length < 5){
+        issues.push("Code is too short to analyze deeply.");
+        score -= 10;
+    } else {
+        strengths.push("Code has enough content for review.");
+    }
+
+    if(code.includes("var ")){
+        issues.push("Avoid using 'var'. Use let or const instead.");
+        suggestions.push("Replace var with let/const for better scope management.");
+        score -= 10;
+    }
+
+    if(code.includes("console.log(")){
+        issues.push("Debug statements found in code.");
+        suggestions.push("Remove unnecessary console.log() before production.");
+        score -= 5;
+    }
+
+    if(codeLower.includes("todo")){
+        issues.push("TODO comments found.");
+        suggestions.push("Complete pending TODO tasks before final submission.");
+        score -= 5;
+    }
+
+    if(code.includes("==") && !code.includes("===") && language === "javascript"){
+        issues.push("Use strict equality (===) instead of == in JavaScript.");
+        suggestions.push("Replace == with === for safer comparisons.");
+        score -= 8;
+    }
+
+    if(!code.includes(";") && (language === "java" || language === "c" || language === "cpp")){
+        issues.push("Semicolons may be missing.");
+        suggestions.push("Check statement endings with semicolons.");
+        score -= 10;
+    }
+
+    if(codeLower.includes("function") || codeLower.includes("def ") || codeLower.includes("public static")){
+        strengths.push("Reusable function/method structure detected.");
+    }
+
+    if(codeLower.includes("if") || codeLower.includes("for") || codeLower.includes("while")){
+        strengths.push("Control flow statements are used.");
+    }
+
+    if(codeLower.includes("try") || codeLower.includes("catch") || codeLower.includes("except")){
+        strengths.push("Error handling logic detected.");
+    } else {
+        suggestions.push("Consider adding error handling where needed.");
+    }
+
+    if(code.length > 500){
+        strengths.push("Substantial code logic detected.");
+    }
+
+    if(issues.length === 0){
+        strengths.push("No major basic issues detected.");
+    }
+
+    if(score < 0) score = 0;
+
+    document.getElementById("output").innerHTML = `
+        <div class="result">
+            <div class="box">
+                <h2>Code Quality Score</h2>
+                <div class="score">${score}%</div>
+            </div>
+
+            <div class="box">
+                <h2>Issues Found</h2>
+                <ul>
+                    ${issues.length ? issues.map(i => `<li>${i}</li>`).join("") : "<li>No major issues found</li>"}
+                </ul>
+            </div>
+
+            <div class="box">
+                <h2>Strengths</h2>
+                <ul>
+                    ${strengths.length ? strengths.map(s => `<li>${s}</li>`).join("") : "<li>No strengths detected</li>"}
+                </ul>
+            </div>
+
+            <div class="box">
+                <h2>Suggestions</h2>
+                <ul>
+                    ${suggestions.length ? suggestions.map(s => `<li>${s}</li>`).join("") : "<li>Your code looks clean</li>"}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Submitted Code</h2>
+            <pre>${escapeHTML(code)}</pre>
+        </div>
+    `;
+}
+
+function escapeHTML(str){
+    return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+</script>
+
+</body>
+</html>
